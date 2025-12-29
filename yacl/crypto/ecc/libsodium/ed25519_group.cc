@@ -22,6 +22,16 @@
 
 namespace yacl::crypto::sodium {
 
+namespace {
+
+using Feild25519 = std::array<uint64_t, 5>;
+
+const uint64_t* CastFe25519(const std::any& f) {
+  return std::any_cast<const Feild25519&>(f).data();
+}
+
+}  // namespace
+
 #define RET_0(MP_ERR, ...) YACL_ENFORCE((MP_ERR) == 0, __VA_ARGS__)
 
 MPInt Fe25519ToMPInt(const fe25519& x) {
@@ -196,6 +206,62 @@ bool Ed25519Group::IsInCurveGroup(const EcPoint& point) const {
 bool Ed25519Group::IsInfinity(const EcPoint& point) const {
   return fe25519_iszero(CastP3(point)->X) != 0 ||
          fe25519_iszero(CastP3(point)->Z) != 0;
+}
+
+AnyEcPoint Ed25519Group::GetAnyPoint(const EcPoint& point) const {
+  const auto* p3 = CastP3(point);
+  Feild25519 x;
+  Feild25519 y;
+  Feild25519 z;
+  memcpy(x.data(), p3->X, sizeof(Feild25519));
+  memcpy(y.data(), p3->Y, sizeof(Feild25519));
+  memcpy(z.data(), p3->Z, sizeof(Feild25519));
+  return {x, y, z};
+}
+
+AffineAnyEcPoint Ed25519Group::GetAffineAnyPoint(const EcPoint& point) const {
+  const auto* p3 = CastP3(point);
+  fe25519 recip;
+  Feild25519 x;
+  Feild25519 y;
+  fe25519_invert(recip, p3->Z);
+  fe25519_mul(x.data(), p3->X, recip);
+  fe25519_mul(y.data(), p3->Y, recip);
+  return {x, y};
+}
+
+std::size_t Ed25519Group::HashPoint(const AffineAnyEcPoint& point) const {
+  uint64_t buf[4];  // x is always 255 bits
+  fe25519_tobytes(reinterpret_cast<unsigned char*>(buf), CastFe25519(point.x));
+  std::hash<uint64_t> h;
+  return h(buf[0]) ^ h(buf[1]) ^ h(buf[2]) ^ h(buf[3]);
+}
+
+bool Ed25519Group::PointEqual(const AffineAnyEcPoint& p1,
+                              const AffineAnyEcPoint& p2) const {
+  int128_t buf1[2];
+  int128_t buf2[2];
+  fe25519_tobytes(reinterpret_cast<unsigned char*>(buf1), CastFe25519(p1.x));
+  fe25519_tobytes(reinterpret_cast<unsigned char*>(buf2), CastFe25519(p2.x));
+  if (buf1[0] != buf2[0] || buf1[1] != buf2[1]) {
+    return false;
+  }
+
+  fe25519_tobytes(reinterpret_cast<unsigned char*>(buf1), CastFe25519(p1.y));
+  fe25519_tobytes(reinterpret_cast<unsigned char*>(buf2), CastFe25519(p2.y));
+  return buf1[0] == buf2[0] && buf1[1] == buf2[1];
+}
+
+std::any Ed25519Group::FeMul(const std::any& x, const std::any& y) const {
+  Feild25519 ret = {0};
+  fe25519_mul(ret.data(), CastFe25519(x), CastFe25519(y));
+  return ret;
+}
+
+std::any Ed25519Group::FeInv(const std::any& x) const {
+  Feild25519 ret = {0};
+  fe25519_invert(ret.data(), CastFe25519(x));
+  return ret;
 }
 
 }  // namespace yacl::crypto::sodium

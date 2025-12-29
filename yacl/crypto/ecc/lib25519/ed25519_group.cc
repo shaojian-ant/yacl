@@ -16,6 +16,14 @@
 
 namespace yacl::crypto::lib25519 {
 
+namespace {
+
+const fe25519* CastFe25519(const std::any& f) {
+  return std::any_cast<const fe25519>(&f);
+}
+
+}  // namespace
+
 MPInt Fe25519ToMPInt(const fe25519& x) {
   fe25519 t = x;
   fe25519_freeze(&t);
@@ -162,6 +170,49 @@ bool Ed25519Group::IsInfinity(const EcPoint& point) const {
   static const fe25519 zero = {{0, 0, 0, 0}};
   return fe25519_iseq_vartime(&CastP3(point)->x, &zero) != 0 ||
          fe25519_iseq_vartime(&CastP3(point)->z, &zero) != 0;
+}
+
+AnyEcPoint Ed25519Group::GetAnyPoint(const EcPoint& point) const {
+  const auto* p3 = CastP3(point);
+  return {p3->x, p3->y, p3->z};
+}
+
+AffineAnyEcPoint Ed25519Group::GetAffineAnyPoint(const EcPoint& point) const {
+  const auto* p3 = CastP3(point);
+  fe25519 recip;
+  fe25519 x;
+  fe25519 y;
+  fe25519_invert(&recip, &p3->z);
+  fe25519_mul(&x, &p3->x, &recip);
+  fe25519_mul(&y, &p3->y, &recip);
+
+  return {x, y};
+}
+
+std::size_t Ed25519Group::HashPoint(const AffineAnyEcPoint& point) const {
+  fe25519 x = *CastFe25519(point.x);
+  fe25519_freeze(&x);
+
+  std::hash<uint64_t> h;
+  return h(x.v[0]) ^ h(x.v[1]) ^ h(x.v[2]) ^ h(x.v[3]);
+}
+
+bool Ed25519Group::PointEqual(const AffineAnyEcPoint& p1,
+                              const AffineAnyEcPoint& p2) const {
+  return fe25519_iseq_vartime(CastFe25519(p1.x), CastFe25519(p2.x)) &&
+         fe25519_iseq_vartime(CastFe25519(p1.y), CastFe25519(p2.y));
+}
+
+std::any Ed25519Group::FeMul(const std::any& x, const std::any& y) const {
+  fe25519 ret;
+  fe25519_mul(&ret, CastFe25519(x), CastFe25519(y));
+  return ret;
+}
+
+std::any Ed25519Group::FeInv(const std::any& x) const {
+  fe25519 ret;
+  fe25519_invert(&ret, CastFe25519(x));
+  return ret;
 }
 
 }  // namespace yacl::crypto::lib25519

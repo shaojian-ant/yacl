@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include <any>
 #include <utility>
 #include <variant>
 
@@ -98,5 +99,18 @@ using Array160 =
 using EcPoint = std::variant<Array32, Array128, Array160, AnyPtr, AffinePoint>;
 
 inline auto format_as(const AffinePoint &ap) { return fmt::streamed(ap); }
+
+// Project coordinates, where (x:y:z) satisfying X=x/z, Y=y/z and z is non-zero
+struct AnyEcPoint {
+  std::any x;
+  std::any y;
+  std::any z;
+};
+
+// Affine coordinates
+struct AffineAnyEcPoint {
+  std::any x;
+  std::any y;
+};
 
 }  // namespace yacl::crypto

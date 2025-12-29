@@ -50,6 +50,14 @@ class EcGroupSketch : public EcGroup {
 
   void NegateInplace(EcPoint *point) const override;
 
+  AnyEcPoint GetAnyPoint(const EcPoint &point) const override;
+  AffineAnyEcPoint GetAffineAnyPoint(const EcPoint &point) const override;
+  std::size_t HashPoint(const AffineAnyEcPoint &point) const override;
+  bool PointEqual(const AffineAnyEcPoint &p1,
+                  const AffineAnyEcPoint &p2) const override;
+  std::any FeMul(const std::any &, const std::any &) const override;
+  std::any FeInv(const std::any &) const override;
+
  protected:
   explicit EcGroupSketch(CurveMeta meta) : meta_(std::move(meta)) {}
 

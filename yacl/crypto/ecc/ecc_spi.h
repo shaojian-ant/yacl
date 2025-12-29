@@ -298,6 +298,27 @@ class EcGroup {
 
   // Is the point at infinity
   virtual bool IsInfinity(const EcPoint &point) const = 0;
+
+  // Get the projective coordinates of an elliptic curve point,
+  // where each coordinate is of std::any type
+  virtual AnyEcPoint GetAnyPoint(const EcPoint &) const = 0;
+
+  // Get the affine coordinates of an elliptic curve point,
+  // where each coordinate is of std::any type
+  virtual AffineAnyEcPoint GetAffineAnyPoint(const EcPoint &) const = 0;
+
+  // Get the hash code of AffineAnyEcPoint
+  virtual std::size_t HashPoint(const AffineAnyEcPoint &) const = 0;
+
+  // Check if two AffineAnyEcPoints are equal
+  virtual bool PointEqual(const AffineAnyEcPoint &,
+                          const AffineAnyEcPoint &) const = 0;
+
+  // Calculate the multiplication of two field elements
+  virtual std::any FeMul(const std::any &, const std::any &) const = 0;
+
+  // Calculate the inversion of a field element
+  virtual std::any FeInv(const std::any &) const = 0;
 };
 
 // Give curve meta, return curve instance.

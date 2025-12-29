@@ -72,4 +72,29 @@ void EcGroupSketch::NegateInplace(EcPoint *point) const {
   *point = Negate(*point);
 }
 
+AnyEcPoint EcGroupSketch::GetAnyPoint(const EcPoint &) const {
+  YACL_THROW("not impl");
+}
+
+AffineAnyEcPoint EcGroupSketch::GetAffineAnyPoint(const EcPoint &) const {
+  YACL_THROW("not impl");
+}
+
+std::size_t EcGroupSketch::HashPoint(const AffineAnyEcPoint &) const {
+  YACL_THROW("not impl");
+}
+
+bool EcGroupSketch::PointEqual(const AffineAnyEcPoint &,
+                               const AffineAnyEcPoint &) const {
+  YACL_THROW("not impl");
+}
+
+std::any EcGroupSketch::FeMul(const std::any &, const std::any &) const {
+  YACL_THROW("not impl");
+}
+
+std::any EcGroupSketch::FeInv(const std::any &) const {
+  YACL_THROW("not impl");
+}
+
 }  // namespace yacl::crypto

@@ -20,6 +20,16 @@
 
 namespace yacl::crypto::FourQ {
 
+namespace {
+
+using FieldElementType = std::array<felm_t, 2>;
+
+felm_t* CastfieldType(const std::any& f) {
+  return const_cast<felm_t*>(std::any_cast<const FieldElementType&>(f).data());
+}
+
+}  // namespace
+
 // Elements (a+b*i) over GF(p^2), where a and b are defined over GF(p), are
 // encoded as a||b, with a in the least significant position.
 MPInt F2elm2MPInt(const f2elm_t f2elm) {
@@ -374,6 +384,92 @@ bool FourQGroup::IsInfinity(const EcPoint& point) const {
   mod1271(z);
   mod1271(z + 2);
   return is_zero_ct(x, 2 * NWORDS_FIELD) || is_zero_ct(z, 2 * NWORDS_FIELD);
+}
+
+AnyEcPoint FourQGroup::GetAnyPoint(const EcPoint& point) const {
+  const auto* p = CastR1(point);
+  FieldElementType x;
+  FieldElementType y;
+  FieldElementType z;
+  memcpy(x.data(), p->x, sizeof(x));
+  memcpy(y.data(), p->y, sizeof(y));
+  memcpy(z.data(), p->z, sizeof(z));
+  return {x, y, z};
+}
+
+AffineAnyEcPoint FourQGroup::GetAffineAnyPoint(const EcPoint& point) const {
+  point_t p;
+  auto point_cpy = point;
+  eccnorm(CastR1(point_cpy), p);
+
+  FieldElementType x;
+  FieldElementType y;
+  memcpy(x.data(), p->x, sizeof(x));
+  memcpy(y.data(), p->y, sizeof(y));
+  return {x, y};
+}
+
+std::size_t FourQGroup::HashPoint(const AffineAnyEcPoint& point) const {
+  auto point_cpy = point;
+  auto* x = CastfieldType(point_cpy.x);
+  mod1271(x[0]);
+  mod1271(x[1]);
+  const auto* buf = reinterpret_cast<const digit_t*>(x);
+
+  std::hash<uint64_t> h;
+  return h(buf[0]) ^ h(buf[1]) ^ h(buf[2]);  // ^ h(buf[3])
+}
+
+bool FourQGroup::PointEqual(const AffineAnyEcPoint& p1,
+                            const AffineAnyEcPoint& p2) const {
+  auto p1_cpy = p1;
+  auto p2_cpy = p2;
+  auto* x1 = CastfieldType(p1_cpy.x);
+  auto* x2 = CastfieldType(p2_cpy.x);
+  mod1271(x1[0]);
+  mod1271(x1[1]);
+  mod1271(x2[0]);
+  mod1271(x2[1]);
+  const auto* t1 = reinterpret_cast<const digit_t*>(x1);
+  const auto* t2 = reinterpret_cast<const digit_t*>(x2);
+  for (size_t i = 0; i < 2 * NWORDS_FIELD; ++i) {
+    if (t1[i] != t2[i]) {
+      return false;
+    }
+  }
+
+  auto* y1 = CastfieldType(p1_cpy.y);
+  auto* y2 = CastfieldType(p2_cpy.y);
+  mod1271(y1[0]);
+  mod1271(y1[1]);
+  mod1271(y2[0]);
+  mod1271(y2[1]);
+  t1 = reinterpret_cast<const digit_t*>(y1);
+  t2 = reinterpret_cast<const digit_t*>(y2);
+  for (size_t i = 0; i < 2 * NWORDS_FIELD; ++i) {
+    if (t1[i] != t2[i]) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+std::any FourQGroup::FeMul(const std::any& x, const std::any& y) const {
+  FieldElementType ret;
+  fp2mul1271(CastfieldType(x), CastfieldType(y), ret.data());
+  mod1271(ret.data()[0]);
+  mod1271(ret.data()[1]);
+  return ret;
+}
+
+std::any FourQGroup::FeInv(const std::any& x) const {
+  auto ret = x;
+  auto* r = CastfieldType(ret);
+  fp2inv1271(r);
+  mod1271(r[0]);
+  mod1271(r[1]);
+  return ret;
 }
 
 const point_extproj* FourQGroup::CastR1(const EcPoint& p) {

@@ -48,6 +48,19 @@ class Ed25519Group : public SodiumGroup {
   bool IsInCurveGroup(const EcPoint& point) const override;
   bool IsInfinity(const EcPoint& point) const override;
 
+  AnyEcPoint GetAnyPoint(const EcPoint& point) const override;
+
+  AffineAnyEcPoint GetAffineAnyPoint(const EcPoint& point) const override;
+
+  std::size_t HashPoint(const AffineAnyEcPoint& point) const override;
+
+  bool PointEqual(const AffineAnyEcPoint& p1,
+                  const AffineAnyEcPoint& p2) const override;
+
+  std::any FeMul(const std::any&, const std::any&) const override;
+
+  std::any FeInv(const std::any&) const override;
+
  private:
   bool MPInt2Array(const MPInt& mp, Array32* buf) const;
 

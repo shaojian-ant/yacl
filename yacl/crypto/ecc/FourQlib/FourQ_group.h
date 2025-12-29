@@ -70,6 +70,14 @@ class FourQGroup : public EcGroupSketch {
   bool IsInCurveGroup(const EcPoint& point) const override;
   bool IsInfinity(const EcPoint& point) const override;
 
+  AnyEcPoint GetAnyPoint(const EcPoint& point) const override;
+  AffineAnyEcPoint GetAffineAnyPoint(const EcPoint& point) const override;
+  std::size_t HashPoint(const AffineAnyEcPoint& point) const override;
+  bool PointEqual(const AffineAnyEcPoint& p1,
+                  const AffineAnyEcPoint& p2) const override;
+  std::any FeMul(const std::any&, const std::any&) const override;
+  std::any FeInv(const std::any&) const override;
+
  private:
   static const point_extproj* CastR1(const EcPoint& p);
   static point_extproj* CastR1(EcPoint& p);
